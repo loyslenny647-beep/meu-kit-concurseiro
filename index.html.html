@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kit Concurseiro — Sistema de Aprovação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F7F5F0;
+  --surface:#FFFFFF;
+  --surface2:#F0EDE6;
+  --text:#1A1814;
+  --text2:#6B6660;
+  --text3:#9E9992;
+  --accent:#2D6A4F;
+  --accent2:#40916C;
+  --accent-light:#D8F3DC;
+  --warn:#E07A5F;
+  --warn-light:#FDEBD0;
+  --info:#3D6B9E;
+  --info-light:#D6E8FF;
+  --border:#E8E4DC;
+  --radius:14px;
+  --radius-sm:9px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+
+/* ONBOARDING */
+#onboarding{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;padding:24px}
+.ob-card{background:var(--surface);border-radius:20px;padding:40px 36px;max-width:440px;width:100%;border:1px solid var(--border);text-align:center;box-shadow:0 4px 32px rgba(0,0,0,.06)}
+.ob-logo{font-family:'DM Serif Display',serif;font-size:30px;color:var(--accent);margin-bottom:4px}
+.ob-sub{color:var(--text2);font-size:14px;margin-bottom:28px}
+.ob-avatar{width:76px;height:76px;border-radius:50%;background:var(--accent-light);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:30px;color:var(--accent);border:2px solid var(--accent2);cursor:pointer;overflow:hidden;transition:opacity .2s}
+.ob-avatar:hover{opacity:.85}
+.ob-avatar img{width:100%;height:100%;object-fit:cover}
+.field-group{text-align:left;margin-bottom:16px}
+.field-group label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px}
+.field-group input,.field-group select{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border .2s}
+.field-group input:focus,.field-group select:focus{border-color:var(--accent2)}
+.btn-primary{width:100%;padding:14px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:background .2s;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary:hover{background:var(--accent2)}
+
+/* LAYOUT */
+#app{display:none;min-height:100vh}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:230px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:24px 0;z-index:10}
+.logo{font-family:'DM Serif Display',serif;font-size:21px;color:var(--accent);padding:0 20px 20px;border-bottom:1px solid var(--border);margin-bottom:12px;line-height:1.2}
+.logo span{display:block;font-family:'DM Sans',sans-serif;font-size:11px;color:var(--text3);font-weight:400;margin-top:3px}
+.nav-section{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;padding:8px 20px 4px;margin-top:6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;color:var(--text2);cursor:pointer;transition:all .15s;font-weight:500;font-size:13.5px;border-left:3px solid transparent}
+.nav-item:hover{color:var(--accent);background:var(--accent-light)}
+.nav-item.active{color:var(--accent);background:var(--accent-light);font-weight:600;border-left-color:var(--accent)}
+.nav-item i{font-size:18px}
+.sidebar-footer{margin-top:auto;padding:16px 20px;border-top:1px solid var(--border)}
+.user-chip{display:flex;align-items:center;gap:10px;cursor:pointer;padding:6px 8px;border-radius:var(--radius-sm);transition:background .15s}
+.user-chip:hover{background:var(--surface2)}
+.user-avatar{width:36px;height:36px;border-radius:50%;background:var(--accent-light);display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:15px;color:var(--accent);flex-shrink:0;overflow:hidden}
+.user-avatar img{width:100%;height:100%;object-fit:cover}
+.user-name{font-size:13px;font-weight:600;color:var(--text)}
+.user-role{font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+
+.main{margin-left:230px;min-height:100vh;padding:32px 36px}
+.page{display:none}
+.page.active{display:block}
+.page-title{font-family:'DM Serif Display',serif;font-size:28px;color:var(--text);margin-bottom:4px}
+.page-sub{color:var(--text2);font-size:13.5px;margin-bottom:28px}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px 26px;margin-bottom:18px}
+.card-title{font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.card-title i{font-size:16px;color:var(--accent)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+
+/* STAT CARDS */
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px}
+.stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;font-weight:600}
+.stat-value{font-size:28px;font-family:'DM Serif Display',serif;color:var(--text);line-height:1}
+.stat-sub{font-size:11px;color:var(--accent);margin-top:4px;font-weight:500}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700}
+.badge-green{background:var(--accent-light);color:var(--accent)}
+.badge-warn{background:var(--warn-light);color:#C05A40}
+.badge-info{background:var(--info-light);color:var(--info)}
+.badge-gray{background:var(--surface2);color:var(--text2)}
+
+/* CRONOGRAMA */
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:4px}
+.day-col{background:var(--bg);border-radius:var(--radius-sm);padding:10px 8px;min-height:160px;border:1px solid var(--border)}
+.day-header{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;text-align:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.day-today .day-header{color:var(--accent)}
+.day-today{border-color:var(--accent2);border-width:1.5px}
+.study-block{background:var(--accent);color:#fff;border-radius:6px;padding:6px 8px;font-size:10.5px;margin-bottom:5px;cursor:pointer;position:relative;line-height:1.3}
+.study-block.done{background:var(--accent-light);color:var(--accent);text-decoration:line-through}
+.study-block .rm{position:absolute;right:5px;top:4px;opacity:0;font-size:10px;cursor:pointer;background:rgba(255,255,255,.3);border-radius:3px;padding:0 2px}
+.study-block:hover .rm{opacity:1}
+.add-block{background:transparent;border:1.5px dashed var(--border);border-radius:6px;padding:5px 7px;font-size:10.5px;color:var(--text3);cursor:pointer;width:100%;text-align:center;transition:all .15s;font-family:'DM Sans',sans-serif}
+.add-block:hover{border-color:var(--accent2);color:var(--accent);background:var(--accent-light)}
+
+/* CHECKLIST */
+.subject-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border)}
+.subject-row:last-child{border-bottom:none}
+.subject-check{width:19px;height:19px;border-radius:5px;border:2px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.subject-check.checked{background:var(--accent);border-color:var(--accent);color:#fff}
+.subject-name{flex:1;font-size:13.5px;font-weight:500}
+.prog-bar-wrap{width:80px;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.prog-bar{height:100%;background:var(--accent);border-radius:3px;transition:width .4s}
+
+/* QUESTÕES */
+.q-form{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:18px}
+.q-form select,.q-form input{padding:10px 13px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border .2s}
+.q-form select:focus,.q-form input:focus{border-color:var(--accent2)}
+.btn-add{padding:10px 18px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:6px;transition:background .2s}
+.btn-add:hover{background:var(--accent2)}
+.q-table{width:100%;border-collapse:collapse;font-size:13px}
+.q-table th{text-align:left;padding:8px 14px;color:var(--text2);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-bottom:1.5px solid var(--border)}
+.q-table td{padding:11px 14px;border-bottom:1px solid var(--border)}
+.q-table tr:last-child td{border-bottom:none}
+.q-table tr:hover td{background:var(--bg)}
+.pct-cell{display:flex;align-items:center;gap:8px}
+.pct-bar-w{width:64px;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.pct-bar{height:100%;border-radius:3px}
+
+/* REVISÃO */
+.rev-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 18px;margin-bottom:10px;display:flex;align-items:center;gap:14px}
+.rev-date{font-size:11px;padding:4px 11px;border-radius:99px;font-weight:700;white-space:nowrap}
+.rev-urgente{background:#FEE2E2;color:#B91C1C}
+.rev-hoje{background:var(--warn-light);color:#C05A40}
+.rev-futura{background:var(--accent-light);color:var(--accent)}
+.rev-content{flex:1}
+.rev-title{font-weight:600;font-size:13.5px}
+.rev-meta{font-size:11px;color:var(--text3);margin-top:3px}
+.btn-rev{padding:7px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text2);font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;transition:all .15s;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.btn-rev:hover{background:var(--accent-light);color:var(--accent);border-color:var(--accent2)}
+.btn-del{padding:5px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:transparent;color:var(--text3);font-family:'DM Sans',sans-serif;font-size:11px;cursor:pointer;transition:all .15s}
+.btn-del:hover{background:#FEE2E2;color:#B91C1C;border-color:#FECACA}
+
+/* HABIT TRACKER */
+.habit-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:8px 0 4px}
+.habit-day{aspect-ratio:1;border-radius:5px;cursor:pointer;transition:all .15s;border:1px solid var(--border)}
+.habit-day.on{background:var(--accent);border-color:var(--accent)}
+.habit-day.off{background:var(--bg)}
+.habit-day.future{opacity:.3;cursor:default}
+.habit-day:not(.future):hover{border-color:var(--accent2)}
+.month-label{font-size:11px;color:var(--text3);text-align:center;margin-bottom:4px;font-weight:600}
+.habit-months{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+
+/* CONCURSOS */
+.concurso-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px 18px;margin-bottom:10px;display:flex;align-items:center;gap:16px;transition:border-color .15s}
+.concurso-card:hover{border-color:var(--accent2)}
+.concurso-icon{width:42px;height:42px;border-radius:var(--radius-sm);background:var(--accent-light);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.concurso-icon i{font-size:20px;color:var(--accent)}
+.concurso-info{flex:1}
+.concurso-nome{font-weight:600;font-size:14px}
+.concurso-meta{font-size:11px;color:var(--text3);margin-top:3px}
+.concurso-status{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.days-badge{font-size:13px;font-weight:700;color:var(--warn)}
+.btn-sm{padding:5px 12px;border:1px solid var(--border);border-radius:99px;background:var(--surface);font-family:'DM Sans',sans-serif;font-size:11px;cursor:pointer;color:var(--text2);transition:all .15s}
+.btn-sm:hover{background:#FEE2E2;color:#B91C1C;border-color:#FECACA}
+
+/* PERFIL */
+.profile-hero{background:var(--accent);border-radius:var(--radius);padding:30px 30px 24px;color:#fff;margin-bottom:18px;position:relative;overflow:hidden}
+.profile-hero::before{content:'';position:absolute;right:-30px;top:-30px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.06)}
+.profile-hero::after{content:'';position:absolute;left:40%;bottom:-40px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.04)}
+.profile-avatar-lg{width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:28px;color:#fff;margin-bottom:14px;border:2px solid rgba(255,255,255,.4);overflow:hidden;cursor:pointer;transition:opacity .2s;position:relative;z-index:1}
+.profile-avatar-lg:hover{opacity:.85}
+.profile-avatar-lg img{width:100%;height:100%;object-fit:cover}
+.profile-name-big{font-family:'DM Serif Display',serif;font-size:24px;margin-bottom:2px;position:relative;z-index:1}
+.profile-role{font-size:13px;opacity:.8;position:relative;z-index:1}
+.edit-field{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;margin-bottom:14px;outline:none;transition:border .2s}
+.edit-field:focus{border-color:var(--accent2)}
+.field-label{font-size:11px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px;display:block}
+.btn-save{padding:11px 26px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;font-size:14px;display:flex;align-items:center;gap:8px;transition:background .2s}
+.btn-save:hover{background:var(--accent2)}
+.meta-tag{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.18);padding:5px 13px;border-radius:99px;font-size:12px;margin:3px;font-weight:500}
+
+/* MODAL */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--radius);padding:30px;width:100%;max-width:420px;border:1px solid var(--border);box-shadow:0 8px 40px rgba(0,0,0,.12)}
+.modal h3{font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:18px;color:var(--text)}
+.modal input,.modal select{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;margin-bottom:12px;outline:none;transition:border .2s}
+.modal input:focus,.modal select:focus{border-color:var(--accent2)}
+.modal-btns{display:flex;gap:10px;margin-top:6px}
+.btn-cancel{flex:1;padding:11px;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;cursor:pointer;color:var(--text2);font-size:14px;transition:background .15s}
+.btn-cancel:hover{background:var(--surface2)}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;right:28px;background:var(--accent);color:#fff;padding:13px 22px;border-radius:var(--radius-sm);font-size:13.5px;font-weight:500;z-index:999;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;transform:translateY(8px);display:flex;align-items:center;gap:8px}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:36px 20px;color:var(--text3)}
+.empty i{font-size:40px;margin-bottom:10px;display:block;opacity:.4}
+.empty p{font-size:13.5px}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .sidebar{width:60px}
+  .sidebar .logo,.sidebar .nav-section,.nav-item span,.sidebar-footer .user-name,.sidebar-footer .user-role{display:none}
+  .nav-item{padding:12px;justify-content:center}
+  .main{margin-left:60px;padding:20px 16px}
+  .grid-4{grid-template-columns:1fr 1fr}
+  .grid-2{grid-template-columns:1fr}
+  .week-grid{grid-template-columns:repeat(4,1fr)}
+  .q-form{grid-template-columns:1fr 1fr}
+  .habit-months{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- ONBOARDING -->
+<div id="onboarding">
+  <div class="ob-card">
+    <div class="ob-logo">Kit Concurseiro</div>
+    <div class="ob-sub">Seu sistema completo de estudos para aprovação</div>
+    <div class="ob-avatar" id="ob-avatar" onclick="triggerAvatarUpload('ob')">
+      <i class="ti ti-user" id="ob-avatar-icon" style="font-size:30px"></i>
+      <img id="ob-avatar-img" style="display:none;width:100%;height:100%;object-fit:cover">
+    </div>
+    <input type="file" id="avatar-upload-ob" accept="image/*" style="display:none" onchange="handleAvatarUpload(this,'ob')">
+    <p style="font-size:11px;color:var(--text3);margin-bottom:24px">Clique para adicionar sua foto</p>
+    <div class="field-group">
+      <label>Seu nome completo</label>
+      <input type="text" id="ob-name" placeholder="Ex: Maria Silva" autofocus>
+    </div>
+    <div class="field-group">
+      <label>Concurso alvo principal</label>
+      <input type="text" id="ob-concurso" placeholder="Ex: Receita Federal, TJ-SP...">
+    </div>
+    <div class="field-group">
+      <label>Meta de horas diárias</label>
+      <select id="ob-horas">
+        <option>2 horas</option>
+        <option>3 horas</option>
+        <option selected>4 horas</option>
+        <option>5 horas</option>
+        <option>6 horas</option>
+        <option>8 horas</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="startApp()">
+      <i class="ti ti-arrow-right"></i> Começar agora
+    </button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="sidebar">
+    <div class="logo">Kit Concurseiro <span>Sistema de Aprovação</span></div>
+    <div class="nav-section">Principal</div>
+    <div class="nav-item active" onclick="showPage('dashboard',this)"><i class="ti ti-layout-dashboard"></i> <span>Painel</span></div>
+    <div class="nav-section">Estudos</div>
+    <div class="nav-item" onclick="showPage('cronograma',this)"><i class="ti ti-calendar-week"></i> <span>Cronograma</span></div>
+    <div class="nav-item" onclick="showPage('checklist',this)"><i class="ti ti-checklist"></i> <span>Matérias</span></div>
+    <div class="nav-item" onclick="showPage('questoes',this)"><i class="ti ti-chart-bar"></i> <span>Questões</span></div>
+    <div class="nav-item" onclick="showPage('revisao',this)"><i class="ti ti-refresh"></i> <span>Revisão</span></div>
+    <div class="nav-item" onclick="showPage('habit',this)"><i class="ti ti-flame"></i> <span>Habit Tracker</span></div>
+    <div class="nav-section">Gestão</div>
+    <div class="nav-item" onclick="showPage('concursos',this)"><i class="ti ti-briefcase"></i> <span>Concursos</span></div>
+    <div class="sidebar-footer">
+      <div class="user-chip" onclick="showPage('perfil',null)">
+        <div class="user-avatar" id="sidebar-avatar">
+          <span id="sidebar-initials"></span>
+          <img id="sidebar-avatar-img" style="display:none;width:100%;height:100%;object-fit:cover">
+        </div>
+        <div>
+          <div class="user-name" id="sidebar-name"></div>
+          <div class="user-role" id="sidebar-role"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-title" id="dash-greeting">Bom dia! 👋</div>
+      <div class="page-sub" id="dash-sub">Seu painel de progresso</div>
+      <div class="grid-4" style="margin-bottom:20px">
+        <div class="stat">
+          <div class="stat-label">Sequência atual</div>
+          <div class="stat-value" id="stat-streak">0</div>
+          <div class="stat-sub">dias seguidos</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Questões hoje</div>
+          <div class="stat-value" id="stat-hoje">0</div>
+          <div class="stat-sub">registradas</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Aproveitamento</div>
+          <div class="stat-value" id="stat-pct">—</div>
+          <div class="stat-sub">acerto geral</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Matérias ok</div>
+          <div class="stat-value" id="stat-mat">0</div>
+          <div class="stat-sub">concluídas</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><i class="ti ti-chart-line"></i>Questões por dia (última semana)</div>
+          <div style="position:relative;height:210px">
+            <canvas id="dashChart" role="img" aria-label="Gráfico de questões por dia da semana">Evolução de questões resolvidas por dia.</canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="ti ti-target"></i>Aproveitamento por matéria</div>
+          <div style="position:relative;height:210px">
+            <canvas id="areaChart" role="img" aria-label="Aproveitamento por matéria">Aproveitamento por matéria.</canvas>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-alarm"></i>Revisões pendentes</div>
+        <div id="dash-revisoes"></div>
+      </div>
+    </div>
+
+    <!-- CRONOGRAMA -->
+    <div class="page" id="page-cronograma">
+      <div class="page-title">Cronograma semanal</div>
+      <div class="page-sub">Clique em "+ Adicionar" em cada dia para montar sua semana de estudos</div>
+      <div class="card">
+        <div class="week-grid" id="week-grid"></div>
+      </div>
+    </div>
+
+    <!-- CHECKLIST -->
+    <div class="page" id="page-checklist">
+      <div class="page-title">Matérias do edital</div>
+      <div class="page-sub">Marque as disciplinas que você já domina e acompanhe o progresso</div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><i class="ti ti-books"></i>Disciplinas</div>
+          <div id="subject-list"></div>
+          <div style="margin-top:16px;display:flex;gap:8px">
+            <input type="text" id="new-subject" placeholder="Nova matéria..." style="flex:1;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none" onkeydown="if(event.key==='Enter')addSubject()">
+            <button class="btn-add" onclick="addSubject()"><i class="ti ti-plus"></i></button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="ti ti-chart-pie"></i>Visão geral</div>
+          <div style="position:relative;height:210px">
+            <canvas id="subjectPieChart" role="img" aria-label="Gráfico de pizza de progresso das matérias">Progresso por matéria.</canvas>
+          </div>
+          <div id="pie-legend" style="margin-top:14px;font-size:12px;color:var(--text2);text-align:center"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUESTÕES -->
+    <div class="page" id="page-questoes">
+      <div class="page-title">Tracker de questões</div>
+      <div class="page-sub">Registre suas sessões de resolução e acompanhe a evolução do desempenho</div>
+      <div class="card">
+        <div class="q-form">
+          <select id="q-materia"><option value="">Selecione a matéria...</option></select>
+          <input type="number" id="q-total" placeholder="Total resolvidas" min="1">
+          <input type="number" id="q-certas" placeholder="Certas" min="0">
+          <button class="btn-add" onclick="addQuestao()"><i class="ti ti-plus"></i> Registrar</button>
+        </div>
+        <table class="q-table">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Matéria</th>
+              <th>Resolvidas</th>
+              <th>Certas</th>
+              <th>Aproveitamento</th>
+            </tr>
+          </thead>
+          <tbody id="q-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- REVISÃO ESPAÇADA -->
+    <div class="page" id="page-revisao">
+      <div class="page-title">Revisão espaçada</div>
+      <div class="page-sub">Registre o que estudou e o sistema agenda automaticamente as revisões nos dias certos</div>
+      <div class="card" style="margin-bottom:18px">
+        <div style="display:flex;gap:10px">
+          <input type="text" id="rev-topic" placeholder="Conteúdo estudado (ex: Lei 8.112, Juros Simples...)" style="flex:1;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none" onkeydown="if(event.key==='Enter')addRevisao()">
+          <select id="rev-materia" style="padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px"><option value="">Matéria...</option></select>
+          <button class="btn-add" onclick="addRevisao()"><i class="ti ti-plus"></i> Adicionar</button>
+        </div>
+        <p style="font-size:11px;color:var(--text3);margin-top:10px">As revisões serão agendadas para: 1, 3, 7, 14 e 30 dias após o estudo.</p>
+      </div>
+      <div id="rev-list"></div>
+    </div>
+
+    <!-- HABIT TRACKER -->
+    <div class="page" id="page-habit">
+      <div class="page-title">Habit Tracker</div>
+      <div class="page-sub">Clique em cada dia para marcar que você estudou — construa sua sequência!</div>
+      <div class="grid-3" style="margin-bottom:20px">
+        <div class="stat"><div class="stat-label">Sequência atual</div><div class="stat-value" id="cur-streak">0</div><div class="stat-sub">dias seguidos</div></div>
+        <div class="stat"><div class="stat-label">Melhor sequência</div><div class="stat-value" id="best-streak">0</div><div class="stat-sub">dias consecutivos</div></div>
+        <div class="stat"><div class="stat-label">Dias estudados</div><div class="stat-value" id="total-days">0</div><div class="stat-sub">no total</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-calendar"></i>Calendário anual</div>
+        <div class="habit-months" id="habit-months"></div>
+      </div>
+    </div>
+
+    <!-- CONCURSOS -->
+    <div class="page" id="page-concursos">
+      <div class="page-title">Painel de concursos</div>
+      <div class="page-sub">Gerencie os concursos que você está inscrito ou acompanhando</div>
+      <div class="card">
+        <button class="btn-add" onclick="openConcursoModal()" style="margin-bottom:18px">
+          <i class="ti ti-plus"></i> Adicionar concurso
+        </button>
+        <div id="concurso-list"></div>
+      </div>
+    </div>
+
+    <!-- PERFIL -->
+    <div class="page" id="page-perfil">
+      <div class="page-title">Meu perfil</div>
+      <div class="page-sub">Personalize suas informações e metas de estudo</div>
+      <div class="profile-hero">
+        <div class="profile-avatar-lg" id="profile-avatar-lg" onclick="triggerAvatarUpload('profile')">
+          <span id="profile-initials-lg"></span>
+          <img id="profile-avatar-img" style="display:none;width:100%;height:100%;object-fit:cover">
+        </div>
+        <input type="file" id="avatar-upload-profile" accept="image/*" style="display:none" onchange="handleAvatarUpload(this,'profile')">
+        <div class="profile-name-big" id="profile-name-big"></div>
+        <div class="profile-role" id="profile-role-big"></div>
+        <div style="margin-top:12px" id="profile-tags"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-edit"></i>Editar informações</div>
+        <span class="field-label">Nome completo</span>
+        <input class="edit-field" id="edit-name" type="text">
+        <span class="field-label">Concurso alvo</span>
+        <input class="edit-field" id="edit-concurso" type="text">
+        <span class="field-label">Meta diária de estudos</span>
+        <select class="edit-field" id="edit-horas">
+          <option>2 horas</option>
+          <option>3 horas</option>
+          <option>4 horas</option>
+          <option>5 horas</option>
+          <option>6 horas</option>
+          <option>8 horas</option>
+        </select>
+        <button class="btn-save" onclick="saveProfile()">
+          <i class="ti ti-check"></i> Salvar alterações
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- MODAL CRONOGRAMA -->
+<div class="modal-backdrop" id="cron-modal">
+  <div class="modal">
+    <h3>Adicionar bloco de estudo</h3>
+    <input type="text" id="cron-materia" placeholder="Ex: Direito Constitucional" onkeydown="if(event.key==='Enter')saveBlock()">
+    <input type="text" id="cron-hora" placeholder="Horário (ex: 08h00 – 10h00)">
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('cron-modal')">Cancelar</button>
+      <button class="btn-primary" style="width:auto;flex:1;padding:11px 20px" onclick="saveBlock()"><i class="ti ti-check"></i> Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONCURSO -->
+<div class="modal-backdrop" id="conc-modal">
+  <div class="modal">
+    <h3>Novo concurso</h3>
+    <input type="text" id="conc-nome" placeholder="Nome do concurso">
+    <input type="text" id="conc-orgao" placeholder="Órgão / Banca examinadora">
+    <input type="date" id="conc-data">
+    <select id="conc-status">
+      <option value="inscrito">Inscrito</option>
+      <option value="acompanhando">Acompanhando</option>
+      <option value="aguardando">Aguardando edital</option>
+    </select>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('conc-modal')">Cancelar</button>
+      <button class="btn-primary" style="width:auto;flex:1;padding:11px 20px" onclick="saveConcurso()"><i class="ti ti-check"></i> Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><i class="ti ti-check"></i> <span id="toast-msg"></span></div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────
+let S = {
+  name:'', concurso:'', horas:'4 horas', avatar:'',
+  subjects:['Português','Raciocínio Lógico','Direito Constitucional','Direito Administrativo','Informática'],
+  subjectProgress:{},
+  subjectDone:[],
+  schedule:{Dom:[],Seg:[],Ter:[],Qua:[],Qui:[],Sex:[],Sáb:[]},
+  questoes:[],
+  revisoes:[],
+  habitDays:{},
+  concursos:[],
+  nextId:100
+};
+
+let pendingDay=null;
+let dashChartInst=null, areaChartInst=null, pieChartInst=null;
+
+function save(){try{localStorage.setItem('kc_v2',JSON.stringify(S))}catch(e){}}
+function load(){try{const d=localStorage.getItem('kc_v2');if(d)S=JSON.parse(d)}catch(e){}}
+load();
+
+// ── AVATAR ────────────────────────────────────────────────
+function triggerAvatarUpload(ctx){document.getElementById('avatar-upload-'+ctx).click()}
+function handleAvatarUpload(inp,ctx){
+  const f=inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    S.avatar=e.target.result;save();
+    if(ctx==='ob'){
+      const img=document.getElementById('ob-avatar-img');
+      img.src=e.target.result;img.style.display='block';
+      document.getElementById('ob-avatar-icon').style.display='none';
+    }
+    updateAvatars();
+  };
+  r.readAsDataURL(f);
+}
+function updateAvatars(){
+  const ini=getInitials(S.name);
+  // sidebar
+  const sImg=document.getElementById('sidebar-avatar-img');
+  const sIni=document.getElementById('sidebar-initials');
+  if(S.avatar){sImg.src=S.avatar;sImg.style.display='block';sIni.style.display='none';}
+  else{sImg.style.display='none';sIni.style.display='block';sIni.textContent=ini;}
+  // profile page
+  const pImg=document.getElementById('profile-avatar-img');
+  const pIni=document.getElementById('profile-initials-lg');
+  if(pImg&&pIni){
+    if(S.avatar){pImg.src=S.avatar;pImg.style.display='block';pIni.style.display='none';}
+    else{pImg.style.display='none';pIni.style.display='block';pIni.textContent=ini;}
+  }
+}
+function getInitials(n){return(n||'?').split(' ').map(x=>x[0]).filter(Boolean).slice(0,2).join('').toUpperCase()}
+
+// ── START ─────────────────────────────────────────────────
+function startApp(){
+  const name=document.getElementById('ob-name').value.trim();
+  if(!name){showToast('Digite seu nome para continuar!');return;}
+  S.name=name;
+  S.concurso=document.getElementById('ob-concurso').value.trim()||'Concurso público';
+  S.horas=document.getElementById('ob-horas').value;
+  save();
+  document.getElementById('onboarding').style.display='none';
+  document.getElementById('app').style.display='block';
+  initApp();
+}
+
+function initApp(){
+  updateAvatars();
+  document.getElementById('sidebar-name').textContent=S.name;
+  document.getElementById('sidebar-role').textContent=S.concurso;
+  const h=new Date().getHours();
+  const gr=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
+  document.getElementById('dash-greeting').textContent=gr+', '+S.name.split(' ')[0]+'! 👋';
+  document.getElementById('dash-sub').textContent='Meta: '+S.horas+' de estudo hoje  ·  '+S.concurso;
+  document.getElementById('profile-name-big').textContent=S.name;
+  document.getElementById('profile-role-big').textContent=S.concurso;
+  document.getElementById('edit-name').value=S.name;
+  document.getElementById('edit-concurso').value=S.concurso;
+  document.getElementById('edit-horas').value=S.horas;
+  document.getElementById('profile-tags').innerHTML=
+    `<span class="meta-tag"><i class="ti ti-clock" style="font-size:12px"></i> ${S.horas} por dia</span>
+     <span class="meta-tag"><i class="ti ti-books" style="font-size:12px"></i> ${S.subjects.length} matérias</span>`;
+  buildWeek();buildSubjects();buildQuestoes();buildRevisao();buildHabit();buildConcursos();
+  updateDashboard();populateMateriaSelects();
+}
+
+// ── NAV ───────────────────────────────────────────────────
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(el&&el.classList)el.classList.add('active');
+  const refresh={dashboard:updateDashboard,questoes:buildQuestoes,revisao:buildRevisao,habit:buildHabit,concursos:buildConcursos,checklist:buildSubjects};
+  if(refresh[id])refresh[id]();
+}
+
+// ── CRONOGRAMA ────────────────────────────────────────────
+const DAYS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function buildWeek(){
+  const g=document.getElementById('week-grid');g.innerHTML='';
+  const today=new Date().getDay();
+  DAYS.forEach((d,i)=>{
+    const col=document.createElement('div');
+    col.className='day-col'+(i===today?' day-today':'');
+    col.innerHTML=`<div class="day-header">${d}${i===today?' ·':''}</div>`;
+    (S.schedule[d]||[]).forEach((b,bi)=>{
+      const bl=document.createElement('div');
+      bl.className='study-block'+(b.done?' done':'');
+      bl.innerHTML=`<strong>${b.mat}</strong>${b.hora?`<br><span style="opacity:.7;font-size:9.5px">${b.hora}</span>`:''}<span class="rm" onclick="event.stopPropagation();removeBlock('${d}',${bi})">✕</span>`;
+      bl.onclick=()=>{b.done=!b.done;save();buildWeek()};
+      col.appendChild(bl);
+    });
+    const add=document.createElement('button');
+    add.className='add-block';add.textContent='+ Adicionar';
+    add.onclick=()=>{pendingDay=d;document.getElementById('cron-materia').value='';document.getElementById('cron-hora').value='';document.getElementById('cron-modal').classList.add('open');setTimeout(()=>document.getElementById('cron-materia').focus(),100)};
+    col.appendChild(add);
+    g.appendChild(col);
+  });
+}
+function removeBlock(d,i){S.schedule[d].splice(i,1);save();buildWeek()}
+function saveBlock(){
+  const mat=document.getElementById('cron-materia').value.trim();
+  if(!mat||!pendingDay)return;
+  if(!S.schedule[pendingDay])S.schedule[pendingDay]=[];
+  S.schedule[pendingDay].push({mat,hora:document.getElementById('cron-hora').value.trim(),done:false});
+  save();buildWeek();closeModal('cron-modal');
+}
+
+// ── CHECKLIST ─────────────────────────────────────────────
+function buildSubjects(){
+  const list=document.getElementById('subject-list');list.innerHTML='';
+  if(!S.subjects.length){list.innerHTML='<div class="empty"><i class="ti ti-books"></i><p>Nenhuma matéria cadastrada</p></div>';buildPieChart();return;}
+  S.subjects.forEach((s,i)=>{
+    const done=S.subjectDone.includes(i);
+    const pct=done?100:(S.subjectProgress[i]||Math.floor(Math.random()*55+10));
+    if(!S.subjectProgress[i]&&!done)S.subjectProgress[i]=pct;
+    const row=document.createElement('div');row.className='subject-row';
+    row.innerHTML=`
+      <div class="subject-check${done?' checked':''}"><i class="ti ti-check" style="font-size:11px;display:${done?'block':'none'}"></i></div>
+      <div class="subject-name" style="${done?'text-decoration:line-through;color:var(--text3)':''}">${s}</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="prog-bar-wrap"><div class="prog-bar" style="width:${pct}%"></div></div>
+        <span style="font-size:11px;color:var(--text3);min-width:28px">${pct}%</span>
+      </div>
+      <span onclick="removeSubject(${i})" style="cursor:pointer;color:var(--text3);font-size:13px;margin-left:4px;padding:2px 5px;border-radius:4px;transition:all .15s" onmouseover="this.style.background='#FEE2E2';this.style.color='#B91C1C'" onmouseout="this.style.background='';this.style.color='var(--text3)'">✕</span>`;
+    row.querySelector('.subject-check').onclick=()=>{
+      const idx=S.subjectDone.indexOf(i);
+      if(idx>=0)S.subjectDone.splice(idx,1);else S.subjectDone.push(i);
+      save();buildSubjects();updateDashboard();
+    };
+    list.appendChild(row);
+  });
+  save();buildPieChart();
+}
+function removeSubject(i){
+  S.subjects.splice(i,1);
+  S.subjectDone=S.subjectDone.filter(d=>d!==i).map(d=>d>i?d-1:d);
+  save();buildSubjects();populateMateriaSelects();
+}
+function addSubject(){
+  const v=document.getElementById('new-subject').value.trim();
+  if(!v)return;
+  S.subjects.push(v);save();
+  document.getElementById('new-subject').value='';
+  buildSubjects();populateMateriaSelects();
+  showToast('Matéria adicionada!');
+}
+function buildPieChart(){
+  if(pieChartInst)pieChartInst.destroy();
+  const done=S.subjectDone.length;const total=S.subjects.length||1;
+  const ctx=document.getElementById('subjectPieChart').getContext('2d');
+  pieChartInst=new Chart(ctx,{
+    type:'doughnut',
+    data:{labels:['Concluídas','Em andamento'],datasets:[{data:[done,Math.max(0,total-done)],backgroundColor:['#2D6A4F','#E8E4DC'],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'68%'}
+  });
+  document.getElementById('pie-legend').innerHTML=
+    `<span style="display:inline-flex;align-items:center;gap:5px;margin-right:14px"><span style="width:10px;height:10px;background:#2D6A4F;border-radius:2px;display:inline-block"></span>Concluídas: ${done}</span>
+     <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:10px;background:#E8E4DC;border-radius:2px;display:inline-block"></span>Em andamento: ${Math.max(0,total-done)}</span>`;
+}
+
+// ── QUESTÕES ──────────────────────────────────────────────
+function populateMateriaSelects(){
+  ['q-materia','rev-materia'].forEach(id=>{
+    const sel=document.getElementById(id);if(!sel)return;
+    const cur=sel.value;
+    sel.innerHTML='<option value="">Selecione a matéria...</option>';
+    S.subjects.forEach(s=>sel.innerHTML+=`<option value="${s}">${s}</option>`);
+    if(cur)sel.value=cur;
+  });
+}
+function addQuestao(){
+  const mat=document.getElementById('q-materia').value;
+  const tot=parseInt(document.getElementById('q-total').value);
+  const cer=parseInt(document.getElementById('q-certas').value);
+  if(!mat){showToast('Selecione a matéria!');return;}
+  if(!tot||tot<1){showToast('Informe o total de questões!');return;}
+  if(isNaN(cer)||cer<0||cer>tot){showToast('Número de certas inválido!');return;}
+  const pct=Math.round((cer/tot)*100);
+  const today=new Date().toLocaleDateString('pt-BR');
+  S.questoes.unshift({mat,tot,cer,pct,date:today,ts:Date.now()});
+  save();buildQuestoes();updateDashboard();
+  document.getElementById('q-total').value='';document.getElementById('q-certas').value='';
+  showToast('Sessão registrada!');
+  // mark habit today
+  const hk=new Date().toISOString().split('T')[0];
+  S.habitDays[hk]=true;save();
+}
+function buildQuestoes(){
+  const tb=document.getElementById('q-tbody');tb.innerHTML='';
+  if(!S.questoes.length){
+    tb.innerHTML='<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--text3)"><i class="ti ti-inbox" style="font-size:24px;display:block;margin-bottom:8px;opacity:.4"></i>Nenhuma sessão registrada</td></tr>';
+    return;
+  }
+  S.questoes.slice(0,30).forEach((q,qi)=>{
+    const color=q.pct>=70?'#2D6A4F':q.pct>=50?'#E07A5F':'#B91C1C';
+    const row=document.createElement('tr');
+    row.innerHTML=`<td>${q.date}</td><td>${q.mat}</td><td>${q.tot}</td><td>${q.cer}</td>
+    <td>
+      <div class="pct-cell">
+        <div class="pct-bar-w"><div class="pct-bar" style="width:${q.pct}%;background:${color}"></div></div>
+        <span style="font-size:12px;font-weight:700;color:${color}">${q.pct}%</span>
+        <span onclick="removeQuestao(${qi})" style="cursor:pointer;color:var(--text3);font-size:11px;margin-left:4px" title="Remover">✕</span>
+      </div>
+    </td>`;
+    tb.appendChild(row);
+  });
+}
+function removeQuestao(i){S.questoes.splice(i,1);save();buildQuestoes();updateDashboard()}
+
+// ── REVISÃO ESPAÇADA ──────────────────────────────────────
+const REV_INTERVALS=[1,3,7,14,30];
+function addRevisao(){
+  const topic=document.getElementById('rev-topic').value.trim();
+  const mat=document.getElementById('rev-materia').value;
+  if(!topic){showToast('Informe o conteúdo estudado!');return;}
+  const today=new Date();
+  const dates=REV_INTERVALS.map(d=>{const nd=new Date(today);nd.setDate(nd.getDate()+d);return nd.toISOString().split('T')[0]});
+  S.revisoes.push({id:S.nextId++,topic,mat,studied:today.toISOString().split('T')[0],dates,done:[]});
+  save();buildRevisao();document.getElementById('rev-topic').value='';
+  showToast('Revisão agendada!');
+}
+function buildRevisao(){
+  const list=document.getElementById('rev-list');list.innerHTML='';
+  const today=new Date().toISOString().split('T')[0];
+  const active=S.revisoes.filter(r=>r.dates.find(d=>!r.done.includes(d)));
+  if(!active.length){
+    list.innerHTML='<div class="empty"><i class="ti ti-refresh"></i><p>Nenhuma revisão agendada ainda.<br>Adicione um conteúdo acima para começar.</p></div>';
+    return;
+  }
+  const sorted=[...active].sort((a,b)=>{
+    const na=a.dates.find(d=>!a.done.includes(d))||'9999';
+    const nb=b.dates.find(d=>!b.done.includes(d))||'9999';
+    return na.localeCompare(nb);
+  });
+  sorted.forEach(r=>{
+    const ri=S.revisoes.indexOf(r);
+    const next=r.dates.find(d=>!r.done.includes(d));
+    if(!next)return;
+    let cls='rev-futura',label='Futura';
+    if(next<today){cls='rev-urgente';label='Atrasada!';}
+    else if(next===today){cls='rev-hoje';label='Hoje';}
+    const idx=r.dates.indexOf(next)+1;
+    const nextFmt=new Date(next+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'});
+    const card=document.createElement('div');card.className='rev-card';
+    card.innerHTML=`
+      <span class="rev-date ${cls}">${label}</span>
+      <div class="rev-content">
+        <div class="rev-title">${r.topic}</div>
+        <div class="rev-meta">${r.mat?r.mat+' · ':''}Revisão ${idx}/${r.dates.length} · ${next===today?'Hoje':nextFmt} · Estudado em ${new Date(r.studied+'T12:00:00').toLocaleDateString('pt-BR')}</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button class="btn-rev" onclick="markRevDone(${ri})"><i class="ti ti-check" style="font-size:13px"></i> Feita</button>
+        <button class="btn-del" onclick="removeRevisao(${ri})">✕</button>
+      </div>`;
+    list.appendChild(card);
+  });
+}
+function markRevDone(i){
+  const r=S.revisoes[i];const next=r.dates.find(d=>!r.done.includes(d));
+  if(next){r.done.push(next);save();buildRevisao();showToast('Revisão concluída!');}
+}
+function removeRevisao(i){S.revisoes.splice(i,1);save();buildRevisao()}
+
+// ── HABIT TRACKER ─────────────────────────────────────────
+const MONTHS=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+function buildHabit(){
+  const container=document.getElementById('habit-months');container.innerHTML='';
+  const today=new Date();const year=today.getFullYear();
+  const todayStr=today.toISOString().split('T')[0];
+  MONTHS.forEach((m,mi)=>{
+    const wrap=document.createElement('div');
+    const grid=document.createElement('div');grid.className='habit-grid';
+    wrap.innerHTML=`<div class="month-label">${m}</div>`;
+    wrap.appendChild(grid);
+    container.appendChild(wrap);
+    const days=new Date(year,mi+1,0).getDate();
+    for(let d=1;d<=days;d++){
+      const key=`${year}-${String(mi+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const isFuture=key>todayStr;
+      const el=document.createElement('div');
+      el.className='habit-day '+(S.habitDays[key]?'on':'off')+(isFuture?' future':'');
+      el.title=new Date(key+'T12:00:00').toLocaleDateString('pt-BR');
+      if(!isFuture){
+        el.onclick=()=>{
+          S.habitDays[key]=!S.habitDays[key];save();
+          el.className='habit-day '+(S.habitDays[key]?'on':'off');
+          updateStreaks();updateDashboard();
+        };
+      }
+      grid.appendChild(el);
+    }
+  });
+  updateStreaks();
+}
+function updateStreaks(){
+  const cur=calcCurrentStreak();const best=calcBestStreak();
+  const total=Object.values(S.habitDays).filter(Boolean).length;
+  document.getElementById('cur-streak').textContent=cur;
+  document.getElementById('best-streak').textContent=best;
+  document.getElementById('total-days').textContent=total;
+  document.getElementById('stat-streak').textContent=cur;
+}
+function calcCurrentStreak(){
+  let s=0;const today=new Date();
+  for(let i=0;i<365;i++){const d=new Date(today);d.setDate(d.getDate()-i);const k=d.toISOString().split('T')[0];if(S.habitDays[k])s++;else break;}
+  return s;
+}
+function calcBestStreak(){
+  let best=0,cur=0;
+  const sorted=Object.keys(S.habitDays).filter(k=>S.habitDays[k]).sort();
+  sorted.forEach((k,i)=>{
+    if(i===0){cur=1;}
+    else{const prev=new Date(sorted[i-1]+'T12:00:00');const curr=new Date(k+'T12:00:00');const diff=Math.round((curr-prev)/(1000*60*60*24));cur=diff===1?cur+1:1;}
+    best=Math.max(best,cur);
+  });
+  return best;
+}
+
+// ── CONCURSOS ─────────────────────────────────────────────
+function openConcursoModal(){
+  document.getElementById('conc-nome').value='';document.getElementById('conc-orgao').value='';
+  document.getElementById('conc-data').value='';document.getElementById('conc-status').value='inscrito';
+  document.getElementById('conc-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('conc-nome').focus(),100);
+}
+function saveConcurso(){
+  const nome=document.getElementById('conc-nome').value.trim();
+  if(!nome){showToast('Informe o nome do concurso!');return;}
+  S.concursos.push({id:S.nextId++,nome,orgao:document.getElementById('conc-orgao').value.trim(),data:document.getElementById('conc-data').value,status:document.getElementById('conc-status').value});
+  save();buildConcursos();closeModal('conc-modal');showToast('Concurso adicionado!');
+}
+function buildConcursos(){
+  const list=document.getElementById('concurso-list');list.innerHTML='';
+  if(!S.concursos.length){
+    list.innerHTML='<div class="empty"><i class="ti ti-briefcase"></i><p>Nenhum concurso cadastrado ainda</p></div>';
+    return;
+  }
+  const statusMap={inscrito:['badge-green','Inscrito'],acompanhando:['badge-info','Acompanhando'],aguardando:['badge-gray','Aguardando edital']};
+  S.concursos.forEach((c,i)=>{
+    const [bc,bl]=statusMap[c.status]||['badge-gray',c.status];
+    let daysLabel='',daysColor='var(--warn)';
+    if(c.data){
+      const diff=Math.ceil((new Date(c.data+'T12:00:00')-new Date())/(1000*60*60*24));
+      daysLabel=diff>0?`${diff} dias`:diff===0?'Hoje':'Passou';
+      if(diff<0)daysColor='var(--text3)';
+      if(diff<=7&&diff>=0)daysColor='#B91C1C';
+    }
+    const card=document.createElement('div');card.className='concurso-card';
+    const dataFmt=c.data?new Date(c.data+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'}):'';
+    card.innerHTML=`
+      <div class="concurso-icon"><i class="ti ti-briefcase"></i></div>
+      <div class="concurso-info">
+        <div class="concurso-nome">${c.nome}</div>
+        <div class="concurso-meta">${c.orgao||''}${dataFmt?` · ${dataFmt}`:''}</div>
+      </div>
+      <div class="concurso-status">
+        <span class="badge ${bc}">${bl}</span>
+        ${daysLabel?`<span style="font-size:12px;font-weight:700;color:${daysColor}">${daysLabel}</span>`:''}
+        <button class="btn-sm" onclick="removeConcurso(${i})"><i class="ti ti-trash" style="font-size:12px"></i></button>
+      </div>`;
+    list.appendChild(card);
+  });
+}
+function removeConcurso(i){if(confirm('Remover este concurso?')){S.concursos.splice(i,1);save();buildConcursos();}}
+
+// ── DASHBOARD ─────────────────────────────────────────────
+function updateDashboard(){
+  document.getElementById('stat-streak').textContent=calcCurrentStreak();
+  const todayStr=new Date().toLocaleDateString('pt-BR');
+  const hojeQ=S.questoes.filter(q=>q.date===todayStr);
+  document.getElementById('stat-hoje').textContent=hojeQ.reduce((a,q)=>a+q.tot,0);
+  const totalQ=S.questoes.reduce((a,q)=>a+q.tot,0);
+  const certas=S.questoes.reduce((a,q)=>a+q.cer,0);
+  document.getElementById('stat-pct').textContent=totalQ?Math.round((certas/totalQ)*100)+'%':'—';
+  document.getElementById('stat-mat').textContent=S.subjectDone.length;
+  buildDashChart();buildAreaChart();buildDashRevisoes();
+}
+function buildDashChart(){
+  if(dashChartInst)dashChartInst.destroy();
+  const days=[],vals=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    days.push(d.toLocaleDateString('pt-BR',{weekday:'short'}));
+    const dk=d.toLocaleDateString('pt-BR');
+    vals.push(S.questoes.filter(q=>q.date===dk).reduce((a,q)=>a+q.tot,0));
+  }
+  const ctx=document.getElementById('dashChart').getContext('2d');
+  dashChartInst=new Chart(ctx,{
+    type:'bar',
+    data:{labels:days,datasets:[{label:'Questões',data:vals,backgroundColor:'#40916C',borderRadius:8,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{grid:{color:'rgba(0,0,0,.05)'},ticks:{stepSize:1,font:{size:11}},beginAtZero:true}}}
+  });
+}
+function buildAreaChart(){
+  if(areaChartInst)areaChartInst.destroy();
+  const mats=S.subjects.slice(0,6);
+  const data=mats.map(m=>{
+    const qs=S.questoes.filter(q=>q.mat===m);
+    return qs.length?Math.round(qs.reduce((a,q)=>a+q.pct,0)/qs.length):0;
+  });
+  const colors=data.map(v=>v>=70?'#2D6A4F':v>=50?'#E07A5F':'#B91C1C');
+  const ctx=document.getElementById('areaChart').getContext('2d');
+  areaChartInst=new Chart(ctx,{
+    type:'bar',
+    data:{labels:mats.map(m=>m.length>14?m.slice(0,14)+'…':m),datasets:[{label:'%',data:data,backgroundColor:colors,borderRadius:6,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{max:100,grid:{color:'rgba(0,0,0,.05)'},ticks:{callback:v=>v+'%',font:{size:11}}},y:{grid:{display:false},ticks:{font:{size:11}}}}}
+  });
+}
+function buildDashRevisoes(){
+  const el=document.getElementById('dash-revisoes');el.innerHTML='';
+  const today=new Date().toISOString().split('T')[0];
+  const urgentes=S.revisoes.filter(r=>{const next=r.dates.find(d=>!r.done.includes(d));return next&&next<=today;});
+  if(!urgentes.length){
+    el.innerHTML='<div style="color:var(--text3);font-size:13px;padding:6px 0;display:flex;align-items:center;gap:8px"><i class="ti ti-circle-check" style="color:var(--accent);font-size:18px"></i>Nenhuma revisão pendente. Continue assim!</div>';
+    return;
+  }
+  urgentes.slice(0,4).forEach(r=>{
+    const next=r.dates.find(d=>!r.done.includes(d));
+    el.innerHTML+=`<div class="rev-card" style="margin-bottom:8px">
+      <span class="rev-date ${next<today?'rev-urgente':'rev-hoje'}">${next<today?'Atrasada':'Hoje'}</span>
+      <div class="rev-content"><div class="rev-title">${r.topic}</div><div class="rev-meta">${r.mat||'Sem matéria'}</div></div>
+      <button class="btn-rev" onclick="showPage('revisao',null)" style="font-size:11px;padding:5px 12px">Ver revisões</button>
+    </div>`;
+  });
+}
+
+// ── PERFIL ────────────────────────────────────────────────
+function saveProfile(){
+  const name=document.getElementById('edit-name').value.trim();
+  if(!name){showToast('O nome não pode ficar vazio!');return;}
+  S.name=name;
+  S.concurso=document.getElementById('edit-concurso').value.trim()||S.concurso;
+  S.horas=document.getElementById('edit-horas').value;
+  save();
+  document.getElementById('profile-name-big').textContent=S.name;
+  document.getElementById('profile-role-big').textContent=S.concurso;
+  document.getElementById('profile-tags').innerHTML=
+    `<span class="meta-tag"><i class="ti ti-clock" style="font-size:12px"></i> ${S.horas} por dia</span>
+     <span class="meta-tag"><i class="ti ti-books" style="font-size:12px"></i> ${S.subjects.length} matérias</span>`;
+  document.getElementById('sidebar-name').textContent=S.name;
+  document.getElementById('sidebar-role').textContent=S.concurso;
+  const h=new Date().getHours();
+  const gr=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
+  document.getElementById('dash-greeting').textContent=gr+', '+S.name.split(' ')[0]+'! 👋';
+  document.getElementById('dash-sub').textContent='Meta: '+S.horas+' de estudo hoje  ·  '+S.concurso;
+  updateAvatars();showToast('Perfil atualizado!');
+}
+
+// ── UTILITÁRIOS ───────────────────────────────────────────
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+function showToast(msg){
+  document.getElementById('toast-msg').textContent=msg;
+  const t=document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// Fechar modal clicando fora
+document.querySelectorAll('.modal-backdrop').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')});
+});
+
+// ── INICIALIZAÇÃO ─────────────────────────────────────────
+if(S.name){
+  document.getElementById('onboarding').style.display='none';
+  document.getElementById('app').style.display='block';
+  initApp();
+}
+</script>
+</body>
+</html>
